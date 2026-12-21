@@ -1,3 +1,4 @@
+
 <?php
 require_once __DIR__ . '/security.php';
 
@@ -25,7 +26,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Beri penilaian dari 1 hingga 5.';
     }
 
-    if (!isCorrectCaptcha(trim((string) filter_input(INPUT_POST, 'captcha')))) {
+    if (isCaptchaBlocked()) {
+        $errors[] = 'Terlalu banyak percubaan. Cuba lagi selepas 5 minit.';
+    } elseif (!isCorrectCaptcha(trim((string) filter_input(INPUT_POST, 'captcha')))) {
         $errors[] = 'Jawapan CAPTCHA salah.';
     }
 
@@ -53,41 +56,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <p style="color: red"><?= escape($error) ?></p>
     <?php endforeach; ?>
 
-    <form method="post">
+    <?php if (!isCaptchaBlocked()): ?>
 
-        <input type="hidden" name="token" value="<?= csrfToken() ?>">
+        <form method="post">
 
-        <p>
-            Nama:
-            <input
-                type="text"
-                name="name"
-                value="<?= escape($name) ?>"
-                maxlength="50"
-                required
-            >
-        </p>
+            <input type="hidden" name="token" value="<?= csrfToken() ?>">
 
-        <p>
-            Penilaian (1–5):
-            <input
-                type="number"
-                name="rating"
-                value="<?= escape((string) $rating) ?>"
-                min="1"
-                max="5"
-                required
-            >
-        </p>
+            <p>
+                Nama:
+                <input type="text" name="name"
+                       value="<?= escape($name) ?>"
+                       maxlength="50" required>
+            </p>
 
-        <p>
-            Berapakah <?= newCaptcha() ?>?
-            <input type="number" name="captcha" required>
-        </p>
+            <p>
+                Penilaian (1–5):
+                <input type="number" name="rating"
+                       value="<?= escape((string) $rating) ?>"
+                       min="1" max="5" required>
+            </p>
 
-        <button type="submit">Hantar</button>
+            <p>
+                Berapakah <?= newCaptcha() ?>?
+                <input type="number" name="captcha" required>
+            </p>
 
-    </form>
+            <button type="submit">Hantar</button>
+
+        </form>
+
+    <?php endif; ?>
 
 <?php endif; ?>
 

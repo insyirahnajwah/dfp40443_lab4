@@ -1,16 +1,13 @@
 <?php
 session_start();
 
-/** Content Security Policy | Add an extra security layer */
 header("Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
 
-/** Papar teks dengan selamat | Display text safely */
 function escape(string $text): string
 {
     return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
 }
 
-/** Satu token rawak bagi setiap sesi | One random token for each session */
 function csrfToken(): string
 {
     $_SESSION['csrfToken'] ??= bin2hex(random_bytes(32));
@@ -22,7 +19,6 @@ function isValidToken(string $token): bool
     return hash_equals(csrfToken(), $token);
 }
 
-/** Soalan CAPTCHA baharu | A new CAPTCHA question */
 function newCaptcha(): string
 {
     $first = random_int(1, 9);
@@ -33,12 +29,39 @@ function newCaptcha(): string
     return "$first + $second";
 }
 
-/** Setiap soalan digunakan sekali sahaja | Each question is used only once */
+function isCaptchaBlocked(): bool
+{
+    if (isset($_SESSION['captchaBlockedUntil'])) {
+        if (time() < $_SESSION['captchaBlockedUntil']) {
+            return true;
+        }
+
+        unset($_SESSION['captchaBlockedUntil']);
+        $_SESSION['captchaAttempts'] = 0;
+    }
+
+    return false;
+}
+
 function isCorrectCaptcha(string $answer): bool
 {
-    $correct = $_SESSION['captchaAnswer'] ?? null;
+    if (isCaptchaBlocked()) {
+        return false;
+    }
 
+    $correct = $_SESSION['captchaAnswer'] ?? null;
     unset($_SESSION['captchaAnswer']);
 
-    return $correct !== null && $answer === (string) $correct;
+    if ($correct !== null && $answer === (string) $correct) {
+        $_SESSION['captchaAttempts'] = 0;
+        return true;
+    }
+
+    $_SESSION['captchaAttempts'] = ($_SESSION['captchaAttempts'] ?? 0) + 1;
+
+    if ($_SESSION['captchaAttempts'] >= 5) {
+        $_SESSION['captchaBlockedUntil'] = time() + 300;
+    }
+
+    return false;
 }
