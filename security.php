@@ -14,6 +14,11 @@ function csrfToken(): string
     return $_SESSION['csrfToken'];
 }
 
+function regenerateCsrfToken(): void
+{
+    $_SESSION['csrfToken'] = bin2hex(random_bytes(32));
+}
+
 function isValidToken(string $token): bool
 {
     return hash_equals(csrfToken(), $token);

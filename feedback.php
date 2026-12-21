@@ -1,4 +1,3 @@
-
 <?php
 require_once __DIR__ . '/security.php';
 
@@ -29,10 +28,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isCaptchaBlocked()) {
         $errors[] = 'Terlalu banyak percubaan. Cuba lagi selepas 5 minit.';
     } elseif (!isCorrectCaptcha(trim((string) filter_input(INPUT_POST, 'captcha')))) {
-        $errors[] = 'Jawapan CAPTCHA salah.';
+
+        if (isCaptchaBlocked()) {
+            $errors[] = 'Terlalu banyak percubaan. Cuba lagi selepas 5 minit.';
+        } else {
+            $errors[] = 'Jawapan CAPTCHA salah.';
+        }
     }
 
     $success = $errors === [];
+
+    if ($success) {
+        regenerateCsrfToken();
+    }
+
+} elseif (isCaptchaBlocked()) {
+    $errors[] = 'Terlalu banyak percubaan. Cuba lagi selepas 5 minit.';
 }
 ?>
 
