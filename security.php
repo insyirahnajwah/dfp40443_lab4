@@ -1,6 +1,9 @@
 <?php
 session_start();
 
+/** Content Security Policy | Add an extra security layer */
+header("Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+
 /** Papar teks dengan selamat | Display text safely */
 function escape(string $text): string
 {
@@ -24,7 +27,9 @@ function newCaptcha(): string
 {
     $first = random_int(1, 9);
     $second = random_int(1, 9);
+
     $_SESSION['captchaAnswer'] = $first + $second;
+
     return "$first + $second";
 }
 
@@ -32,6 +37,7 @@ function newCaptcha(): string
 function isCorrectCaptcha(string $answer): bool
 {
     $correct = $_SESSION['captchaAnswer'] ?? null;
+
     unset($_SESSION['captchaAnswer']);
 
     return $correct !== null && $answer === (string) $correct;
