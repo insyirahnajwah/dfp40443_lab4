@@ -1,0 +1,6 @@
+<!-- Simulasi borang palsu tanpa token | Simulates a forged form without a token -->
+<form method="post" action="feedback.php">
+    <input type="hidden" name="name" value="Penyerang">
+    <input type="hidden" name="rating" value="1">
+    <button type="submit">Tuntut hadiah anda</button>
+</form>
