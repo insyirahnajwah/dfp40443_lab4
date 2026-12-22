@@ -5,9 +5,13 @@ $errors = [];
 $success = false;
 
 $name = trim((string) filter_input(INPUT_POST, 'name'));
+$email = trim((string) filter_input(INPUT_POST, 'email'));
 
 $rating = filter_input(INPUT_POST, 'rating', FILTER_VALIDATE_INT, [
-    'options' => ['min_range' => 1, 'max_range' => 5],
+    'options' => [
+        'min_range' => 1,
+        'max_range' => 5
+    ]
 ]);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -17,14 +21,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Permintaan tidak sah.');
     }
 
+    // Validate name
     if ($name === '' || mb_strlen($name) > 50) {
         $errors[] = 'Isi nama (tidak melebihi 50 aksara).';
     }
 
-    if (!is_int($rating)) {
-        $errors[] = 'Beri penilaian dari 1 hingga 5.';
+    // Validate email
+    if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        $errors[] = 'Masukkan alamat e-mel yang sah.';
     }
 
+    // Validate rating
+    if ($rating === false || $rating === null) {
+        $errors[] = 'Beri penilaian dalam nombor 1 hingga 5.';
+    }
+
+    // Validate CAPTCHA
     if (isCaptchaBlocked()) {
         $errors[] = 'Terlalu banyak percubaan. Cuba lagi selepas 5 minit.';
     } elseif (!isCorrectCaptcha(trim((string) filter_input(INPUT_POST, 'captcha')))) {
@@ -59,7 +71,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <?php if ($success): ?>
 
-    <p>Terima kasih, <?= escape($name) ?>. Penilaian anda: <?= $rating ?>.</p>
+    <p>
+        Terima kasih, <?= escape($name) ?>.
+        Penilaian anda: <?= escape((string) $rating) ?>.
+    </p>
 
 <?php else: ?>
 
@@ -71,25 +86,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <form method="post">
 
-            <input type="hidden" name="token" value="<?= csrfToken() ?>">
+            <input type="hidden" name="token"
+                   value="<?= escape(csrfToken()) ?>">
 
             <p>
                 Nama:
                 <input type="text" name="name"
-                       value="<?= escape($name) ?>"
-                       maxlength="50" required>
+                       value="<?= escape($name) ?>">
+            </p>
+
+            <p>
+                E-mel:
+                <input type="text" name="email"
+                       value="<?= escape($email) ?>">
             </p>
 
             <p>
                 Penilaian (1–5):
-                <input type="number" name="rating"
-                       value="<?= escape((string) $rating) ?>"
-                       min="1" max="5" required>
+                <input type="text" name="rating"
+                       value="<?= escape($rating === false || $rating === null ? '' : (string) $rating) ?>">
             </p>
 
             <p>
-                Berapakah <?= newCaptcha() ?>?
-                <input type="number" name="captcha" required>
+                Berapakah <?= escape(newCaptcha()) ?>?
+                <input type="text" name="captcha">
             </p>
 
             <button type="submit">Hantar</button>
